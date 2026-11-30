@@ -1,0 +1,58 @@
+---
+# Zot catalogue defaults (upstream chart zotregistry.dev/helm-charts, chart "zot").
+# Deliberately generic and safe to run anywhere: plain HTTP, no auth, ClusterIP, small PVC.
+# Site-specific config (LoadBalancer IP, hostname, TLS, htpasswd, access control, size) is cluster
+# data: set it from the cluster's private repo (addons/clusters/<cluster>/zot/values.yaml).
+#
+# Things to know:
+#   - http.compat: ["docker2s2"] is REQUIRED for Docker-format images. Without it every push fails
+#     with 415 Unsupported Media Type (the Docker client reports "manifest invalid"). Needs a Zot
+#     release that knows the key (older images reject it as an invalid config key).
+#   - The UI requires the search extension.
+#   - Overriding configFiles replaces the whole config.json: a private values file must repeat the
+#     full config, not just the keys it changes.
+image:
+  repository: ghcr.io/project-zot/zot
+  tag: v2.1.23
+
+service:
+  type: ClusterIP
+  port: 5000
+
+persistence: true
+pvc:
+  create: true
+  storage: 8Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 2Gi
+
+mountConfig: true
+configFiles:
+  config.json: |-
+    {
+      "distSpecVersion": "1.1.0",
+      "storage": {
+        "rootDirectory": "/var/lib/registry",
+        "dedupe": false,
+        "gc": true,
+        "gcDelay": "1h",
+        "gcInterval": "24h"
+      },
+      "http": {
+        "address": "0.0.0.0",
+        "port": "5000",
+        "compat": ["docker2s2"]
+      },
+      "log": {
+        "level": "info"
+      },
+      "extensions": {
+        "search": { "enable": true },
+        "ui": { "enable": true }
+      }
+    }
