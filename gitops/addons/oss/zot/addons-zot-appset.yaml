@@ -1,3 +1,4 @@
+# nonk8s
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -40,6 +41,16 @@ spec:
         - repoURL: '{{metadata.annotations.addons_repo_url}}'
           targetRevision: '{{metadata.annotations.addons_repo_revision}}'
           ref: values
+          # --- Addon-owned resources (exist iff this addon is enabled) --------------------------
+          # The catalogue default is a plain-HTTP, no-auth, ClusterIP registry. A registry clients
+          # trust needs a TLS Certificate and an htpasswd Secret (see the commented examples in
+          # environments/default/addons/zot/resources/):
+          #   1. Private repo (recommended, per cluster): put them in
+          #      <private>/addons/clusters/<cluster>/zot/resources/ and target this appset with
+          #      gitops-private's `add-private-source-with-resources.yaml` patch (ivylen does, GIT-63).
+          #   2. Catalogue-wide default: uncomment the path below and list them in
+          #      environments/default/addons/zot/resources/.
+          # path: environments/default/addons/{{values.addonChart}}/resources
         - chart: '{{values.addonChart}}'
           repoURL: '{{values.addonChartRepository}}'
           targetRevision: '{{values.addonChartVersion}}'

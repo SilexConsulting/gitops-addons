@@ -1,0 +1,21 @@
+---
+# Example: TLS for the registry, terminated by Zot itself (no ingress in front: registries need
+# unlimited request bodies and long timeouts). Requires the cert-manager addon and a ClusterIssuer;
+# DNS-01 works for LAN-only names that have no public A record. Then, in values.yaml:
+#   externalSecrets: [{ secretName: zot-tls, mountPath: /etc/zot-tls }]
+#   httpGet: { scheme: HTTPS, port: 5000 }
+#   config.json "http": { "tls": { "cert": "/etc/zot-tls/tls.crt", "key": "/etc/zot-tls/tls.key" } }
+# Zot (>= v2.1.15) reloads a renewed certificate from disk without a restart.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: registry
+  namespace: zot
+spec:
+  secretName: zot-tls
+  dnsNames:
+    - registry.example.com
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-prod # see the cert-manager addon examples

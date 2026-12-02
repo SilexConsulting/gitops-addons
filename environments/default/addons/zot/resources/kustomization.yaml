@@ -1,0 +1,21 @@
+---
+# Zot addon-owned resources (commented-out reference setup).
+#
+# Synced by the zot addon's own Application ONLY if the `path:` on the first source of
+# gitops/addons/oss/zot/addons-zot-appset.yaml is uncommented, so they exist iff the addon is enabled.
+# A registry that Docker, Helm and containerd trust without insecure-registry config needs two things
+# besides the chart: a TLS certificate and its auth file. Both are site-specific (hostname, users), so
+# they normally come from your cluster's private repo:
+#   <private>/addons/clusters/<cluster>/zot/resources/   (the Certificate)
+#   <private>/addons/clusters/<cluster>/zot/values.yaml  (Service, TLS + htpasswd paths, access control)
+# and the htpasswd as a SOPS Secret applied out-of-band, or with the ExternalSecret below. ivylen's
+# setup (GIT-63) is the worked example.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Sync-wave -1: the Certificate is Ready (Secret exists) before the StatefulSet that mounts it starts.
+commonAnnotations:
+  argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false,Delete=false
+  argocd.argoproj.io/sync-wave: "-1"
+resources: []
+#  - certificate.example.yaml
+#  - externalsecret-htpasswd.example.yaml
