@@ -1,0 +1,18 @@
+# ARC controller addon-owned resources (commented-out reference setup).
+#
+# Synced by the arc addon's own Application ONLY if the `path:` on the first source of
+# gitops/addons/oss/arc/addons-arc-appset.yaml is uncommented, so they exist iff the addon is enabled.
+# The controller needs nothing besides the chart. The one thing a cluster adds is runner scale sets,
+# which are site-specific (GitHub org/repo, GitHub App credentials, runner size), so they come from
+# the cluster's private repo — see gha-runner-scale-set.example.yaml for the shape and the rules
+# (GitHub App credentials in a SOPS Secret; never give runners to a public repository).
+#
+# Prefer giving scale sets their own Application rather than listing them here: whatever is listed
+# here is deleted together with the controller, and scale sets must be removed BEFORE the
+# controller (see the REMOVAL ORDER note in the appset).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# To list a resource, REPLACE the empty list (don't just uncomment the item below it), e.g.:
+#   resources:
+#     - gha-runner-scale-set.example.yaml
+resources: []
