@@ -16,6 +16,8 @@ kind: Kustomization
 commonAnnotations:
   argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false,Delete=false
   argocd.argoproj.io/sync-wave: "-1"
+# To list resources, REPLACE the empty list (don't just uncomment the items below it), e.g.:
+#   resources:
+#     - certificate.example.yaml
+#     - externalsecret-htpasswd.example.yaml
 resources: []
-#  - certificate.example.yaml
-#  - externalsecret-htpasswd.example.yaml
