@@ -1,0 +1,15 @@
+# metrics-server addon-owned resources (commented-out reference setup).
+#
+# Synced by the metrics-server addon's own Application ONLY if the `path:` on the first source of
+# gitops/addons/oss/metrics-server/addons-metrics-server-appset.yaml is uncommented, so they exist
+# iff the addon is enabled. The chart is self-contained, so nothing is listed by default. A typical
+# extra is the cert-manager Issuer that chart values `tls.type: cert-manager` +
+# `tls.certManager.existingIssuer` need (the chart then makes its own Certificate and the APIService
+# can drop insecureSkipTLSVerify). Site-specific ones normally come from your cluster's private repo:
+#   <private>/addons/clusters/<cluster>/metrics-server/resources/
+#   <private>/addons/clusters/<cluster>/metrics-server/values.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+commonAnnotations:
+  argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false,Delete=false
+resources: []

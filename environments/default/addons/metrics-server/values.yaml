@@ -1,0 +1,46 @@
+---
+# metrics-server catalogue defaults (upstream chart kubernetes-sigs.github.io/metrics-server, chart
+# "metrics-server"). Provides the metrics.k8s.io API behind `kubectl top` and the HPA. It holds no
+# state: it keeps the last scrape in memory only.
+#
+# Kubelet TLS: NO `--kubelet-insecure-tls` here, on purpose. metrics-server verifies each kubelet's
+# serving certificate against the cluster CA (the in-cluster service-account ca.crt) by default.
+# That works wherever the kubelet serving certs are signed by the cluster CA and carry the node
+# address metrics-server dials (InternalIP first, below) as a SAN. MicroK8s does this: on ivylen
+# both kubelet.crt files are issued by the cluster CA with the node IP in the SANs (checked for
+# GIT-64). Only if a cluster's kubelets use self-signed serving certs (e.g. kubeadm/KinD without
+# serverTLSBootstrap) should you add, in that cluster's private values
+# (<private>/addons/clusters/<cluster>/metrics-server/values.yaml):
+#   args:
+#     - --kubelet-insecure-tls
+# Prefer fixing the certs (kubelet serverTLSBootstrap + CSR approval) over disabling verification.
+#
+# API server -> metrics-server TLS: the chart default registers the APIService with
+# insecureSkipTLSVerify: true (metrics-server uses a self-generated cert in /tmp). Hardening it
+# needs a CA and BOTH of these values (the chart renders insecureSkipTLSVerify independently of
+# tls.type, so cert-manager alone still skips verification):
+#   tls:
+#     type: cert-manager        # plus an Issuer; the chart injects the CA into the APIService
+#   apiService:
+#     insecureSkipTLSVerify: false
+# Avoid `tls.type: helm` under Argo CD, as it regenerates the cert on every render (perpetual diff).
+# Left as the upstream default.
+
+# Upstream default args, repeated here so the catalogue states what it runs. `defaultArgs` replaces
+# the chart's list; add cluster-specific flags with `args:` in an overlay instead.
+defaultArgs:
+  - --cert-dir=/tmp
+  - --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname
+  - --kubelet-use-node-status-port
+  - --metric-resolution=15s
+
+replicas: 1
+
+# Upstream guidance: 100m CPU / 200Mi covers about 100 nodes. A memory limit stops a leak taking a
+# node down; it is well above the working set of a small cluster.
+resources:
+  requests:
+    cpu: 100m
+    memory: 200Mi
+  limits:
+    memory: 400Mi
