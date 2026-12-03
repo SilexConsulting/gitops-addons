@@ -48,8 +48,9 @@ spec:
           # --- Addon-owned resources (exist iff this addon is enabled) --------------------------
           # metrics-server needs none: the chart ships its Deployment, RBAC, Service and the
           # v1beta1.metrics.k8s.io APIService. To ship extras with the addon (e.g. the cert-manager
-          # Issuer that chart value `tls.type: cert-manager` needs, so the APIService stops using
-          # insecureSkipTLSVerify; see environments/default/addons/metrics-server/values.yaml):
+          # Issuer that chart value `tls.type: cert-manager` needs; set it together with
+          # `apiService.insecureSkipTLSVerify: false`, or the APIService still skips verification;
+          # see environments/default/addons/metrics-server/values.yaml):
           #   1. Private repo (recommended, per cluster): put them in
           #      <private>/addons/clusters/<cluster>/metrics-server/resources/ and target this appset
           #      with gitops-private's `add-private-source-with-resources.yaml` patch.
