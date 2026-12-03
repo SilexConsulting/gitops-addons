@@ -1,0 +1,18 @@
+# GitHub's official Actions Runner Controller (ARC) Helm OCI registry
+# (ghcr.io/actions/actions-runner-controller-charts) — the gha-runner-scale-set-controller chart
+# (GIT-65) and, per cluster, gha-runner-scale-set (GIT-66). Argo CD only pulls Helm charts over OCI
+# from a repository declared with `enableOCI: "true"`; the charts are public, so this carries no
+# credentials and is safe in Git. Apps reference it as
+# `repoURL: ghcr.io/actions/actions-runner-controller-charts` + `chart: <name>`.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: repo-ghcr-actions-runner-controller-charts
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  name: actions-runner-controller-charts
+  type: helm
+  url: ghcr.io/actions/actions-runner-controller-charts
+  enableOCI: "true"

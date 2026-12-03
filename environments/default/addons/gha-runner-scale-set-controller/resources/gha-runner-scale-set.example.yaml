@@ -1,0 +1,74 @@
+# nonk8s
+---
+# Example: one runner scale set (chart gha-runner-scale-set) for a cluster running the ARC
+# controller addon (enable_arc). Reference setup "for fellow travellers": put a copy in your
+# cluster's PRIVATE repo, adjusted, e.g. as its own Application (recommended, GIT-66) or under
+# <private>/addons/clusters/<cluster>/gha-runner-scale-set-controller/resources/.
+#
+# Written as an Argo CD Application, so it must be applied where Argo CD runs (namespace argocd on
+# the hub). On a single-cluster setup (hub == workload cluster) that is the same cluster.
+#
+# RULES
+#   - GitHub App credentials, never a PAT, and never in values or in Git in clear text. Create a
+#     GitHub App (org-owned; permissions: Organization > Self-hosted runners: read & write, or for a
+#     repo-level scale set Repository > Administration: read & write), install it, then keep its
+#     credentials in a SOPS-encrypted Secret (*.enc.yaml in the private repo) applied out-of-band
+#     with `sops -d … | kubectl apply -f -` — or pull them with an external-secrets ExternalSecret.
+#     Shape (keys are fixed by ARC; IDs MUST be quoted strings):
+#       apiVersion: v1
+#       kind: Secret
+#       metadata: { name: arc-github-app, namespace: arc-runners }
+#       stringData:
+#         github_app_id: "<app id or client id>"
+#         github_app_installation_id: "<installation id>"
+#         github_app_private_key: |
+#           <PEM private key>
+#   - NEVER attach runners to a PUBLIC repository (or to an org/runner group that public repos can
+#     use). Anyone can open a pull request and run arbitrary code on your cluster's runners. Point
+#     githubConfigUrl at private repos only, and restrict the org runner group to selected
+#     private repositories.
+#   - Keep this chart's version EQUAL to the controller's addonChartVersion.
+#   - REMOVAL ORDER: delete scale sets (this Application) BEFORE disabling the controller
+#     (enable_arc=false); the controller must be running to clean up listeners/runners and their
+#     finalizers. The resources-finalizer below makes deleting this Application remove the release.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: arc-runners-example
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: addons
+  source:
+    repoURL: ghcr.io/actions/actions-runner-controller-charts # OCI, declared with enableOCI
+    chart: gha-runner-scale-set
+    targetRevision: 0.15.1 # == controller addonChartVersion
+    helm:
+      # The release name is the default runner scale set name: workflows use `runs-on: arc-runners`.
+      releaseName: arc-runners
+      valuesObject:
+        githubConfigUrl: https://github.com/example-org # org (or a PRIVATE repo) URL
+        githubConfigSecret: arc-github-app # the SOPS-applied Secret above, same namespace
+        # Pinned to the catalogue controller (values.yaml fullnameOverride); Argo CD renders with
+        # `helm template`, so the chart's lookup-based auto-discovery does not work.
+        controllerServiceAccount:
+          namespace: arc-systems
+          name: arc-gha-rs-controller
+        # runnerGroup: private-only # an org runner group limited to selected private repos
+        minRunners: 0
+        maxRunners: 3
+        # Default runner image (ghcr.io/actions/actions-runner). For `docker build` in jobs use
+        # containerMode.type: dind (privileged) or a rootless builder (buildkit/kaniko) instead.
+        # containerMode:
+        #   type: dind
+  destination:
+    name: in-cluster
+    namespace: arc-runners # runners in their own namespace, not arc-systems
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -1,0 +1,27 @@
+# ARC controller catalogue defaults (GIT-65; chart gha-runner-scale-set-controller from
+# oci://ghcr.io/actions/actions-runner-controller-charts). Generic and safe to run anywhere: the
+# controller alone does nothing until a runner scale set (gha-runner-scale-set chart) is installed.
+# Cluster-specific values go in the private repo
+# (addons/clusters/<cluster>/gha-runner-scale-set-controller/values.yaml).
+#
+# Things to know:
+#   - Resource names: the upstream quick start installs the release as `arc`, giving
+#     `arc-gha-rs-controller`. The catalogue release is named after the chart, so pin the same
+#     name here; every gha-runner-scale-set release must then set
+#       controllerServiceAccount: { namespace: arc-systems, name: arc-gha-rs-controller }
+#     (the scale-set chart's auto-discovery uses Helm `lookup`, which Argo CD does not run).
+#   - The controller watches ALL namespaces by default (ClusterRole). Leave it so: each scale set's
+#     runners live in their own namespace.
+fullnameOverride: arc-gha-rs-controller
+
+flags:
+  # Upstream default is "debug" (very chatty).
+  logLevel: info
+  logFormat: json
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
