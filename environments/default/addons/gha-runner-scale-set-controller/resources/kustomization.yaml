@@ -12,5 +12,7 @@
 # controller (see the REMOVAL ORDER note in the appset).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# To list a resource, REPLACE the empty list (don't just uncomment the item below it), e.g.:
+#   resources:
+#     - gha-runner-scale-set.example.yaml
 resources: []
-#  - gha-runner-scale-set.example.yaml
