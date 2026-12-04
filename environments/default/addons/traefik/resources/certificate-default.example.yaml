@@ -1,0 +1,22 @@
+# Example: a wildcard certificate as Traefik's default certificate. Requires the cert-manager addon
+# and a ClusterIssuer that can solve DNS-01 for the zone (HTTP-01 can't issue wildcards). DNS-01 also
+# works for LAN-only names that have no public A record. Then, in values.yaml:
+#   tlsStore:
+#     default:
+#       defaultCertificate:
+#         secretName: default-wildcard-tls
+# The Certificate must be in the addon's namespace (the TLSStore can only read Secrets from its own
+# namespace). Traefik watches the Secret, so renewals are picked up without a restart.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: default-wildcard
+  namespace: traefik-system
+spec:
+  secretName: default-wildcard-tls
+  dnsNames:
+    - "*.apps.example.com"
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-prod # see the cert-manager addon examples

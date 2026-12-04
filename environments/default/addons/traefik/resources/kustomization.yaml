@@ -1,0 +1,22 @@
+# Traefik addon-owned resources (commented-out reference setup).
+#
+# Synced by the traefik addon's own Application ONLY if the `path:` on the first source of
+# gitops/addons/oss/traefik/addons-traefik-appset.yaml is uncommented, so they exist iff the addon is
+# enabled. The chart is self-contained, so nothing is listed by default. The typical extra is the
+# cert-manager Certificate for Traefik's default certificate (a wildcard, so one certificate serves
+# every Ingress of the class). It is site-specific (domain, issuer), so it normally comes from your
+# cluster's private repo:
+#   <private>/addons/clusters/<cluster>/traefik/resources/   (the Certificate)
+#   <private>/addons/clusters/<cluster>/traefik/values.yaml  (IngressClass, IP, tlsStore, redirect)
+# ivylen's setup (GIT-78, `*.build.ellipsis.sc`) is the worked example.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Sync-wave -1: the certificate Secret exists before Traefik starts (Traefik also picks it up later).
+# Prune=false,Delete=false: a deleted Certificate means a re-issue, and Let's Encrypt limits duplicates.
+commonAnnotations:
+  argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false,Delete=false
+  argocd.argoproj.io/sync-wave: "-1"
+# To list resources, REPLACE the empty list (don't just uncomment the item below it), e.g.:
+#   resources:
+#     - certificate-default.example.yaml
+resources: []

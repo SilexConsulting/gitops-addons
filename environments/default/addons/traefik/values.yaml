@@ -1,0 +1,43 @@
+---
+# Traefik catalogue defaults (upstream chart traefik.github.io/charts, chart "traefik", Traefik v3).
+# An Ingress controller (and, later, a Gateway API implementation) behind a LoadBalancer Service.
+# Kept close to upstream and safe to run next to another ingress controller. Site-specific config
+# (IngressClass name, pinned LoadBalancer IP, default certificate, HTTP->HTTPS redirect) is cluster
+# data: set it from the cluster's private repo (addons/clusters/<cluster>/traefik/values.yaml).
+#
+# Things to know:
+#   - Which Ingresses this Traefik serves: with `providers.kubernetesIngress.ingressClass` set, only
+#     those of that IngressClass (by `ingressClassName` or the legacy `kubernetes.io/ingress.class`
+#     annotation). Without the filter it would serve EVERY Traefik class in the cluster AND every
+#     Ingress that names no class, next to whichever controller serves those today. So the class name
+#     and the filter below are set together; override BOTH per cluster to rename the class.
+#     The reverse is not in our hands: another Traefik with no class filter serves this class as well.
+#   - Default certificate: the `tlsStore.default.defaultCertificate.secretName` Secret, which must
+#     live in this addon's namespace. Traefik serves it for every TLS host that names no Secret of its
+#     own, so one wildcard certificate covers Ingresses in any namespace. An Ingress `tls:` entry
+#     without `secretName` is fine (Traefik skips it and uses the default certificate).
+#   - HTTPS is on for every router on the `websecure` entrypoint (chart default). Plain HTTP on `web`
+#     is served as-is unless you add the redirect (`ports.web.http.redirections.entryPoint`).
+#   - The chart installs the traefik.io CRDs (and the hub.traefik.io ones) from its crds/ folder.
+#     Traefik v2.9 and older use the traefik.containo.us group, so an old v2 install is unaffected.
+
+ingressClass:
+  enabled: true
+  # Upstream default is true. Never make it the cluster default: it would take every Ingress that
+  # names no class away from whatever controller serves them today.
+  isDefaultClass: false
+  # Deliberately not upstream's `traefik`: that IngressClass usually belongs to an existing Traefik
+  # install, and applying this one would take it over.
+  name: traefik-catalogue
+
+providers:
+  kubernetesIngress:
+    # Must match ingressClass.name (see "Which Ingresses" above).
+    ingressClass: traefik-catalogue
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 512Mi

@@ -1,0 +1,78 @@
+# nonk8s
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: addons-traefik
+  namespace: argocd
+spec:
+  syncPolicy:
+    # Never cascade-delete. The chart owns the cluster-wide traefik.io CRDs; deleting them deletes every
+    # TLSStore, Middleware and IngressRoute on the cluster, including another Traefik v3's. Disabling the
+    # addon therefore leaves Traefik running: remove it by hand once nothing uses it.
+    preserveResourcesOnDeletion: true
+  generators:
+    - merge:
+        mergeKeys: [server]
+        generators:
+          - clusters:
+              values:
+                addonChart: traefik
+                # Pinned. Chart 43.0.0 ships Traefik v3.8.0 (the chart's appVersion is the image tag).
+                # Bump deliberately, and read the chart's Changelog.md: majors rename values.
+                addonChartVersion: 43.0.0
+                addonChartRepository: https://traefik.github.io/charts
+                # Not `traefik`: that is where hand-made Traefik installs usually live, and the chart
+                # names its Deployment/Service after the release. A separate namespace means enabling
+                # this addon never overwrites an existing release. The chart's cluster-scoped objects
+                # are safe too: the ClusterRole/Binding are named <release>-<namespace> and the
+                # IngressClass name is a value (see environments/default/addons/traefik/values.yaml).
+                addonChartNamespace: traefik-system
+              selector:
+                matchExpressions:
+                  - key: enable_traefik
+                    operator: In
+                    values: ['true']
+          - clusters:
+              selector:
+                matchLabels:
+                  environment: dev
+              values:
+  template:
+    metadata:
+      name: addon-{{name}}-{{values.addonChart}}
+    spec:
+      project: addons
+      # Source order matters: the private overlay patches append value files to sources/1.
+      sources:
+        - repoURL: '{{metadata.annotations.addons_repo_url}}'
+          targetRevision: '{{metadata.annotations.addons_repo_revision}}'
+          ref: values
+          # --- Addon-owned resources (exist iff this addon is enabled) --------------------------
+          # The chart is self-contained. The usual extra is the cert-manager Certificate behind
+          # Traefik's default certificate (chart value `tlsStore.default`; see the commented
+          # example in environments/default/addons/traefik/resources/):
+          #   1. Private repo (recommended, per cluster): put it in
+          #      <private>/addons/clusters/<cluster>/traefik/resources/ and target this appset with
+          #      gitops-private's `add-private-source-with-resources.yaml` patch (ivylen does, GIT-78).
+          #   2. Catalogue-wide default: uncomment the path below and list it in
+          #      environments/default/addons/traefik/resources/.
+          # path: environments/default/addons/{{values.addonChart}}/resources
+        - chart: '{{values.addonChart}}'
+          repoURL: '{{values.addonChartRepository}}'
+          targetRevision: '{{values.addonChartVersion}}'
+          helm:
+            releaseName: '{{values.addonChart}}'
+            ignoreMissingValueFiles: true
+            valueFiles:
+              - $values/environments/default/addons/{{values.addonChart}}/values.yaml
+              - $values/environments/{{metadata.labels.environment}}/addons/{{values.addonChart}}/values.yaml
+              - $values/clusters/{{name}}/addons/{{values.addonChart}}/values.yaml
+      destination:
+        namespace: '{{values.addonChartNamespace}}'
+        name: '{{name}}'
+      syncPolicy:
+        automated: {}
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true # Big CRDs (traefik.io_middlewares is ~115 KB).
