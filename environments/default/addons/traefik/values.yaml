@@ -6,12 +6,12 @@
 # data: set it from the cluster's private repo (addons/clusters/<cluster>/traefik/values.yaml).
 #
 # Things to know:
-#   - Which Ingresses this Traefik serves: those whose `ingressClassName` names an IngressClass with
-#     controller `traefik.io/ingress-controller`. With no filter that is EVERY Traefik class in the
-#     cluster, so when another Traefik runs too, set both of these to the same class name:
-#       ingressClass.name: <class>
-#       providers.kubernetesIngress.ingressClass: <class>
-#     Note the reverse also holds: another Traefik with no class filter serves this class as well.
+#   - Which Ingresses this Traefik serves: with `providers.kubernetesIngress.ingressClass` set, only
+#     those of that IngressClass (by `ingressClassName` or the legacy `kubernetes.io/ingress.class`
+#     annotation). Without the filter it would serve EVERY Traefik class in the cluster AND every
+#     Ingress that names no class, next to whichever controller serves those today. So the class name
+#     and the filter below are set together; override BOTH per cluster to rename the class.
+#     The reverse is not in our hands: another Traefik with no class filter serves this class as well.
 #   - Default certificate: the `tlsStore.default.defaultCertificate.secretName` Secret, which must
 #     live in this addon's namespace. Traefik serves it for every TLS host that names no Secret of its
 #     own, so one wildcard certificate covers Ingresses in any namespace. An Ingress `tls:` entry
@@ -26,6 +26,14 @@ ingressClass:
   # Upstream default is true. Never make it the cluster default: it would take every Ingress that
   # names no class away from whatever controller serves them today.
   isDefaultClass: false
+  # Deliberately not upstream's `traefik`: that IngressClass usually belongs to an existing Traefik
+  # install, and applying this one would take it over.
+  name: traefik-catalogue
+
+providers:
+  kubernetesIngress:
+    # Must match ingressClass.name (see "Which Ingresses" above).
+    ingressClass: traefik-catalogue
 
 resources:
   requests:

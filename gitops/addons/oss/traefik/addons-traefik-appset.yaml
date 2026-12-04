@@ -6,6 +6,11 @@ metadata:
   name: addons-traefik
   namespace: argocd
 spec:
+  syncPolicy:
+    # Never cascade-delete. The chart owns the cluster-wide traefik.io CRDs; deleting them deletes every
+    # TLSStore, Middleware and IngressRoute on the cluster, including another Traefik v3's. Disabling the
+    # addon therefore leaves Traefik running: remove it by hand once nothing uses it.
+    preserveResourcesOnDeletion: true
   generators:
     - merge:
         mergeKeys: [server]
